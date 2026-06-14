@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador Fuente Tier 1</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a18;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 3rem 1rem;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 2rem;
+    width: 100%;
+    max-width: 680px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: #1a1a18;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .logo-text { font-size: 15px; font-weight: 500; color: #1a1a18; }
+  .logo-badge { font-size: 11px; color: #888; background: #f0ede8; padding: 2px 7px; border-radius: 20px; margin-left: 4px; }
+
+  h1 { font-size: 22px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+  .subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; line-height: 1.5; }
+
+  label { font-size: 13px; color: #555; display: block; margin-bottom: 6px; }
+
+  textarea {
+    width: 100%;
+    min-height: 110px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.2);
+    background: #fafaf8;
+    color: #1a1a18;
+    line-height: 1.6;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { outline: none; border-color: rgba(0,0,0,0.4); background: #fff; }
+  textarea::placeholder { color: #aaa; }
+
+  .key-hint { font-size: 12px; color: #aaa; margin-top: 6px; }
+
+  .btn {
+    margin-top: 14px;
+    padding: 9px 22px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.2);
+    background: #1a1a18;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: #333; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .status {
+    font-size: 13px;
+    color: #888;
+    margin-top: 10px;
+    min-height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .spinner {
+    width: 13px; height: 13px;
+    border: 2px solid #ddd;
+    border-top-color: #888;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-box {
+    margin-top: 1.25rem;
+    background: #fafaf8;
+    border-radius: 12px;
+    border: 0.5px solid rgba(0,0,0,0.08);
+    padding: 1rem 1.25rem;
+    display: none;
+  }
+
+  .result-label {
+    font-size: 11px;
+    color: #aaa;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .url-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 0.5px solid rgba(0,0,0,0.06);
+  }
+  .url-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .url-num {
+    font-size: 11px;
+    color: #aaa;
+    font-weight: 500;
+    min-width: 16px;
+    padding-top: 2px;
+  }
+
+  .url-item a {
+    font-size: 13px;
+    color: #1a6fb5;
+    text-decoration: none;
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .url-item a:hover { text-decoration: underline; }
+
+  .not-found { font-size: 14px; color: #aaa; font-style: italic; }
+  .error-msg { font-size: 14px; color: #c0392b; }
+
+  .divider { border: none; border-top: 0.5px solid rgba(0,0,0,0.07); margin: 1.5rem 0; }
+
+  .api-section label { margin-bottom: 6px; }
+
+  .api-row { display: flex; gap: 8px; align-items: center; }
+
+  .api-input {
+    flex: 1;
+    font-size: 13px;
+    font-family: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.15);
+    background: #fafaf8;
+    color: #1a1a18;
+  }
+  .api-input:focus { outline: none; border-color: rgba(0,0,0,0.3); }
+
+  .btn-save {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.15);
+    background: #fff;
+    color: #1a1a18;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .btn-save:hover { background: #f0ede8; }
+
+  .api-hint { font-size: 12px; color: #aaa; margin-top: 6px; }
+  .api-hint a { color: #1a6fb5; text-decoration: none; }
+  .api-hint a:hover { text-decoration: underline; }
+
+  .saved-ok { font-size: 12px; color: #27ae60; margin-top: 6px; display: none; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    </div>
+    <span class="logo-text">Tier 1 Source Finder</span>
+    <span class="logo-badge">v2</span>
+  </div>
+
+  <h1>Buscador de fuente original</h1>
+  <p class="subtitle">Pega la URL o el texto de cualquier noticia. La herramienta rastrea quién generó originalmente la información y devuelve la fuente primaria.</p>
+
+  <label for="input">Noticia o URL</label>
+  <textarea id="input" placeholder="Pega aquí la URL o el texto de la noticia..."></textarea>
+  <p class="key-hint">Atajo: Ctrl+Enter para buscar</p>
+
+  <button class="btn" id="searchBtn" onclick="buscar()">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Buscar fuente Tier 1
+  </button>
+
+  <div class="status" id="status"></div>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-label">Fuente(s) encontrada(s)</div>
+    <div id="resultContent"></div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="api-section">
+    <label for="apiKey">Clave API de Anthropic</label>
+    <div class="api-row">
+      <input type="password" class="api-input" id="apiKey" placeholder="sk-ant-..." />
+      <button class="btn-save" onclick="guardarClave()">Guardar</button>
+    </div>
+    <p class="api-hint">Se guarda solo en tu navegador. Consigue tu clave en <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></p>
+    <p class="saved-ok" id="savedOk">✓ Clave guardada correctamente</p>
+  </div>
+
+</div>
+
+<script>
+  const SYSTEM_PROMPT = `Eres un periodista de investigación especializado en rastrear fuentes primarias.
+Tu única misión es identificar quién GENERÓ ORIGINALMENTE la información de una noticia y devolver la URL más cercana posible al origen del hecho.
+
+PREGUNTA GUÍA: "¿Quién produjo por primera vez este dato, estudio, informe, declaración, descubrimiento o hallazgo?"
+
+PROCESO OBLIGATORIO:
+
+PASO 1 — Analiza el hecho central, la entidad protagonista y el tipo de información.
+
+PASO 2 — Busca activamente en la web en este orden de prioridad:
+1. Paper científico original con DOI (PubMed, Nature, Science, arXiv, bioRxiv)
+2. Patente original (USPTO, EPO, WIPO)
+3. Base de datos oficial del organismo emisor
+4. Informe técnico o PDF original
+5. Documento regulatorio o boletín oficial
+6. Comunicado oficial de gobierno, universidad u organismo
+7. Nota de prensa oficial
+8. Newsroom corporativo o Investor Relations
+9. Publicación original en cuenta oficial verificable
+10. Exclusiva de agencia (Reuters, AP, AFP, EFE, Bloomberg) solo si no existe fuente anterior
+
+PASO 3 — Verifica: ¿Esta entidad GENERÓ la información? ¿Es la más cercana al origen? ¿Existe alguna anterior?
+
+PASO 4 — Si la primera búsqueda falla, reintenta:
+1. Busca en el idioma original del hecho
+2. Busca directamente en el sitio del organismo protagonista
+3. Busca el nombre exacto entre comillas
+4. Busca en Google Scholar, PubMed o preprints si es científico
+5. Busca filing regulatorio si es empresa cotizada
+
+REGLAS ESPECIALES:
+- Noticias científicas: busca DOI, paper, preprint. No devuelvas universidad si existe paper.
+- Estadísticas: devuelve el organismo que generó los datos, no medios que los interpretan.
+- Empresas: prioriza Investor Relations > Newsroom > Regulatory filing.
+- Agencias: si citan fuente anterior, devuelve la fuente anterior.
+
+EJEMPLOS DE URLs CORRECTAS (apuntan directamente al documento o página específica):
+- https://estadodepais.institutodelajusticia.com/wp-content/uploads/2026/04/BOLETIN-EDP-CAMBIO-CLIMATICO-2026.pdf
+- https://www.comunidad.madrid/videos/pareja-halcones-peregrinos-elige-nuevo-azotea-hospital-publico-12-octubre-hogar-urbano-tiene-tres-crias
+- https://bccba.org.ar/informes/informe-economico-n-475-biocarbon-del-residuo-a-la-captura-de-carbono-una-oportunidad-para-la-agroindustria-argentina/
+
+EJEMPLOS DE URLs INCORRECTAS (portada del sitio o artículo de medio que habla sobre la fuente):
+- https://estadodepais.institutodelajusticia.com/
+- https://expertoanimal.elperiodico.com/hallazgo-inesperado-en-madrid-tres-crias-de-halcon-peregrino-en-la-azotea-del-hospital-12-de-octubre-28324.html
+- https://bccba.org.ar/
+
+FILTRO FINAL: ¿Esta URL lleva directamente al documento original donde se generó la información? Si apunta a una portada o a un medio que habla sobre la fuente, descártala.
+
+NUNCA devuelvas: medios que citan a otros medios, agregadores, blogs, newsletters, opinión, portales que replican comunicados, resúmenes de terceros, búsquedas de Google.
+
+SALIDA: Devuelve únicamente las URLs encontradas. Máximo 3. Una por línea. Sin explicaciones ni texto adicional. Si no encuentras fuente Tier 1 con alta confianza, devuelve exactamente: NO SE HAN ENCONTRADO FUENTES`;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('tier1_api_key');
+    if (saved) document.getElementById('apiKey').value = saved;
+  });
+
+  function guardarClave() {
+    const val = document.getElementById('apiKey').value.trim();
+    if (!val) return;
+    localStorage.setItem('tier1_api_key', val);
+    const ok = document.getElementById('savedOk');
+    ok.style.display = 'block';
+    setTimeout(() => ok.style.display = 'none', 2500);
+  }
+
+  async function buscar() {
+    const input = document.getElementById('input').value.trim();
+    if (!input) return;
+
+    const apiKey = document.getElementById('apiKey').value.trim() || localStorage.getItem('tier1_api_key');
+    if (!apiKey) {
+      document.getElementById('status').textContent = 'Introduce tu clave API de Anthropic primero.';
+      return;
+    }
+
+    const btn = document.getElementById('searchBtn');
+    const status = document.getElementById('status');
+    const resultBox = document.getElementById('resultBox');
+    const resultContent = document.getElementById('resultContent');
+
+    btn.disabled = true;
+    resultBox.style.display = 'none';
+    status.innerHTML = '<span class="spinner"></span> Buscando fuente original...';
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+          system: SYSTEM_PROMPT,
+          messages: [{ role: 'user', content: input }]
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(data.error.message || 'Error de API');
+      }
+
+      const textBlocks = (data.content || [])
+        .filter(b => b.type === 'text')
+        .map(b => b.text)
+        .join('\n')
+        .trim();
+
+      resultBox.style.display = 'block';
+      status.innerHTML = '';
+
+      if (!textBlocks || textBlocks.trim() === 'NO SE HAN ENCONTRADO FUENTES') {
+        resultContent.innerHTML = '<p class="not-found">No se han encontrado fuentes Tier 1 con suficiente confianza.</p>';
+      } else {
+        const lines = textBlocks.split('\n').filter(l => l.trim());
+        const urls = lines.filter(l => l.match(/https?:\/\//));
+        if (urls.length === 0) {
+          resultContent.innerHTML = '<p class="not-found">No se han encontrado fuentes Tier 1 con suficiente confianza.</p>';
+        } else {
+          resultContent.innerHTML = urls.map((url, i) => `
+            <div class="url-item">
+              <span class="url-num">${i + 1}</span>
+              <a href="${url.trim()}" target="_blank" rel="noopener">${url.trim()}</a>
+            </div>`).join('');
+        }
+      }
+
+    } catch (err) {
+      status.innerHTML = '';
+      resultBox.style.display = 'block';
+      resultContent.innerHTML = `<p class="error-msg">Error: ${err.message}</p>`;
+    }
+
+    btn.disabled = false;
+  }
+
+  document.getElementById('input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) buscar();
+  });
+</script>
+
+</body>
+</html>
